@@ -15,3 +15,11 @@ dist/
 !.env.example
 
 .ipynb_checkpoints/
+# Finals datasets and training artifacts
+butterfly_finals.zip
+negative_dataset/
+models_final/*.keras
+models_final/*.h5
+# Large experimental models
+models_final/multilayer_final.keras
+models_final/single_layer_final_v2.keras

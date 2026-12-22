@@ -1,206 +1,115 @@
+# ButterflyAI
 
-# 🦋 ButterflyAI
-### Butterfly and Moth Species Identification Using Artificial Neural Networks
+**Two-Stage Butterfly & Moth Detection, 100-Class Species Classification, and Grad-CAM Explainability**
 
-ButterflyAI is an end-to-end deep learning application that identifies
-butterfly and moth species from uploaded images.
+ButterflyAI is a university deep learning research project upgraded from a 15-class midterm ANN prototype to a two-stage convolutional vision system covering **100 butterfly and moth species**, paired with a FastAPI backend and a React + Vite frontend.
 
-The project demonstrates image preprocessing, multiclass classification,
-single-layer and multilayer feedforward neural networks, model evaluation,
-and integration with a modern web application.
+---
 
-## Features
+## System Architecture
 
-- Upload butterfly or moth images
-- Classify images into 15 trained species
-- View the predicted species and model confidence
-- View the top three predictions
-- Explore supported species
-- View model performance and evaluation results
-- Responsive React frontend
-- FastAPI prediction backend
+1. **Stage 1 — Binary CNN Detector (`models_final/binary_detector_v2.keras`)**
+   - Preprocesses uploaded RGB images via TensorFlow resize `32×32` (`antialias=True`) → `128×128` (`float32`, `0–255` range).
+   - Evaluates whether a butterfly or moth is present.
+   - **Threshold (`0.80`):** Images below `80.0%` confidence are **rejected** immediately without running species classification.
 
-## Dataset
+2. **Stage 2 — EfficientNetB0 Species Classifier (`models_final/efficientnet_final.keras`)**
+   - Preprocesses the original RGB image directly to `128×128` (`float32`, `0–255` range; internal `Resizing` layer scales to `224×224`).
+   - Classifies across **100 butterfly and moth classes** (`models_final/class_names.json`).
+   - **Threshold (`0.75`):** Predictions below `75.0%` confidence are marked **uncertain** with the top 3 candidate species; predictions `>= 75.0%` are **accepted**.
 
-Source: [Butterfly & Moths Image Classification — Kaggle](https://www.kaggle.com/datasets/gpiosenka/butterfly-images40-species)
+3. **Explainable AI — Grad-CAM (`top_conv`)**
+   - For accepted predictions, gradients from the predicted class score are backpropagated to the nested `efficientnetb0` backbone's `top_conv` layer (`7×7×1280`) to produce a spatial attention heatmap and blended overlay.
 
-Original dataset:
-- 100 species
-- 12,594 training images
+---
 
-Selected experiment:
-- 15 species
-- 2,260 training images
-- 75 validation images
-- 75 testing images
+## Evaluation Results (`results_final/`)
 
-The original training, validation, and test splits were preserved
-for the selected classes.
+### Validation Set Comparison (`results_final/model_comparison.csv`)
 
-## Data Preprocessing
-
-1. Dataset inspection and exploratory data analysis
-2. Selection of 15 species
-3. Image file validation
-4. Removal of unreadable images from the prepared dataset
-5. Resizing images to 64 × 64 pixels
-6. RGB image conversion
-7. Pixel normalization using a Rescaling layer
-8. Integer encoding of species labels
-
-## ANN Models
-
-Two feedforward neural networks were trained using TensorFlow/Keras.
-
-### Model 1 — Single-Layer ANN
-
-Architecture:
-
-Input → Rescaling → Flatten → Dense(15, Softmax)
-
-This model uses one trainable output layer without hidden Dense layers.
-
-### Model 2 — Multi-Layer ANN
-
-Architecture:
-
-Input → Rescaling → Flatten →
-Dense(256, ReLU) → Dropout(0.3) →
-Dense(128, ReLU) → Dropout(0.3) →
-Dense(15, Softmax)
-
-### Training Configuration
-
-- Framework: TensorFlow/Keras
-- Optimizer: Adam
-- Loss: Sparse Categorical Crossentropy
-- Batch size: 32
-- Maximum epochs: 20
-- Early stopping enabled
-- Training environment: Google Colab
-
-## Results
-
-| Model | Validation Accuracy | Validation Loss |
+| Model | Validation Accuracy (%) | Validation Loss |
 |---|---:|---:|
-| Single-Layer ANN | 70.67% | 0.9095 |
-| Multi-Layer ANN | 48.00% | 1.3922 |
+| Original Single-Layer ANN | 1.00% | 4.6054 |
+| Improved Single-Layer ANN | 44.00% | 2.6209 |
+| Multi-Layer ANN (MLP) | 33.20% | 2.7426 |
+| Original CNN | 66.40% | 1.1649 |
+| Improved CNN | 74.60% | 1.0162 |
+| **EfficientNetB0 (Deployed)** | **94.60%** | **0.2487** |
 
-The single-layer ANN achieved the higher validation accuracy
-in this experiment and was selected for the deployed API.
+### Held-Out Test Set Evaluation
 
-These results do not establish that single-layer networks are
-universally better than multilayer networks.
+- **EfficientNetB0 Standalone Test (`results_final/species_test_results.json`):**
+  - Test Accuracy: **94.40%**
+  - Macro F1 Score: **94.20%**
+  - Accepted Accuracy (at `0.75` threshold, `93.0%` coverage): **97.20%**
+- **Two-Stage System Test (`results_final/final_system_results.json`, 500 positive + 500 negative images):**
+  - **Accepted Species Accuracy:** **97.06%** (429 correct of 442 accepted)
+  - **Non-Butterfly Rejection Rate:** **97.20%** (486 of 500 negative images rejected)
+  - **Strict Overall System Test Success:** **91.50%** (`(429 + 486) / 1,000`)
 
-The validation and test sets contain only five images per class,
-so performance estimates have substantial uncertainty.
+---
 
-### Training Curves
+## Project Structure
 
-![Training Comparison](results/training_comparison.png)
-
-### Confusion Matrix
-
-![Confusion Matrix](results/confusion_matrix.png)
-
-### Dataset Distribution
-
-![Class Distribution](results/class_distribution.png)
-
-## Technologies
-
-**Machine Learning**
-- Python
-- TensorFlow/Keras
-- NumPy
-- Pandas
-- Scikit-learn
-- Matplotlib
-- Seaborn
-- Pillow
-
-**Backend**
-- FastAPI
-- Uvicorn
-
-**Frontend**
-- React
-- Vite
-- Tailwind CSS
-
-**Development**
-- Visual Studio Code
-- Google Colab
-- Google Antigravity
-- Git and GitHub
-
-## Running the Project Locally
-
-### 1. Clone the repository
-
-```bash
-git clone https://github.com/Wajii07/ButterflyAI.git
-cd ButterflyAI
+```text
+ButterflyAI/
+├── backend/
+│   ├── main.py              # FastAPI app, lifespan model loading, endpoints
+│   ├── config.py            # Paths, upload limits, JSON config loader
+│   ├── preprocessing.py     # Image validation & model-specific TF preprocessing
+│   ├── gradcam.py           # Grad-CAM heatmap & overlay generator (top_conv)
+│   ├── model_service.py     # Two-stage inference pipeline
+│   └── metrics_service.py   # Saved metrics & model catalog loader
+├── frontend/
+│   ├── public/
+│   │   ├── images/          # Hero photography
+│   │   ├── results-final/   # Evaluation charts & Grad-CAM samples
+│   │   └── species/         # Specimen photos for all 100 classes
+│   ├── src/
+│   │   ├── api/             # butterflyApi.js client
+│   │   ├── components/      # Navbar, Footer, ArchitectureDiagram, SpeciesPhoto
+│   │   ├── data/            # modelResults.js, speciesMetadata.js, speciesList.js
+│   │   └── pages/           # HomePage, IdentifyPage, SpeciesPage, InsightsPage, AboutPage
+│   └── package.json
+├── models_final/            # Trained .keras models & JSON configs
+├── results_final/           # Saved CSV/JSON metrics & evaluation plots
+├── requirements.txt         # Python backend dependencies
+└── .gitignore
 ```
 
-### 2. Create the Python environment (Windows)
+---
 
+## Installation & Running Locally
+
+### Prerequisites
+- Python 3.10+ (tested on Python 3.12)
+- Node.js 18+ and npm
+
+### 1. Backend Setup
 ```powershell
-py -3.12 -m venv .venv
-.\.venv\Scripts\Activate.ps1
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
 ```
 
-### 3. Install backend dependencies
-
+Start the FastAPI server (port `8000`):
 ```powershell
-pip install tensorflow numpy pandas matplotlib seaborn scikit-learn pillow fastapi "uvicorn[standard]" python-multipart
+.venv\Scripts\python.exe -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
 ```
 
-### 4. Start FastAPI
-
-From the project root:
-
-```powershell
-python -m uvicorn backend.main:app --reload --port 8000
-```
-
-API documentation:
-
-http://127.0.0.1:8000/docs
-
-### 5. Start React
-
-Open a second terminal:
-
+### 2. Frontend Setup
 ```powershell
 cd frontend
 npm install
 npm run dev
 ```
 
-Open:
+Open `http://127.0.0.1:5173` in your browser.
 
-http://localhost:5173
+---
 
-## Limitations
+## Technologies Used
 
-- Recognizes only 15 trained classes
-- Unsupported images may still receive a prediction
-- Softmax confidence is not guaranteed correctness
-- Limited validation and test samples per species
-- Model performance may differ on real-world images
-
-## Future Improvements
-
-- Expand the number of supported species
-- Compare performance against CNN architectures
-- Improve generalization using more diverse training data
-- Add detection of unsupported images
-- Improve species information and identification guidance
-- Deploy the application publicly
-
-## Author
-
-Waji Ul Hassan
-
-University Artificial Neural Networks Project
+- **Deep Learning:** TensorFlow, Keras, EfficientNetB0 Transfer Learning, Grad-CAM
+- **Backend:** FastAPI, Uvicorn, Pillow, NumPy, Matplotlib
+- **Frontend:** React 19, Vite, Tailwind CSS, React Router, Lucide Icons

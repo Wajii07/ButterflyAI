@@ -1,0 +1,8 @@
+{
+    "model": "EfficientNetB0",
+    "test_accuracy": 0.944,
+    "macro_f1": 0.941983460983461,
+    "threshold": 0.75,
+    "coverage": 0.93,
+    "accepted_accuracy": 0.9720430107526882
+}

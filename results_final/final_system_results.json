@@ -1,0 +1,23 @@
+{
+    "binary_threshold": 0.8,
+    "species_threshold": 0.75,
+    "supported_classes": 100,
+    "positive_test_images": 500,
+    "negative_test_images": 500,
+    "outcomes": {
+        "Correct Species": 429,
+        "Incorrect Species": 13,
+        "Uncertain Species": 34,
+        "Rejected Butterflies": 24,
+        "Rejected Other": 486,
+        "Other Passed Detector": 14
+    },
+    "metrics": {
+        "Species identification success (%)": 85.8,
+        "Accepted species accuracy (%)": 97.05882352941177,
+        "Species identification coverage (%)": 88.4,
+        "Non-butterfly rejection rate (%)": 97.2,
+        "Binary false positive rate (%)": 2.8000000000000003,
+        "Strict overall system success (%)": 91.5
+    }
+}

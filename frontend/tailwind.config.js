@@ -7,51 +7,46 @@ export default {
   theme: {
     extend: {
       colors: {
+        ivory: {
+          50: '#FCFBF7',
+          100: '#F6F3EA',
+          200: '#ECE7D8',
+          300: '#DFD8C4',
+        },
         forest: {
-          950: '#020d07',
-          900: '#041f0f',
-          850: '#062914',
-          800: '#0a3d1e',
-          700: '#14532d',
+          950: '#102A23',
+          900: '#183C32',
+          800: '#214E41',
+          700: '#2C6353',
+          600: '#3A7A67',
         },
-        emerald: {
-          300: '#6ee7b7',
-          400: '#34d399',
-          500: '#10b981',
-          600: '#059669',
+        sage: {
+          50: '#F2F6F1',
+          100: '#E7EFE5',
+          200: '#DCE5DA',
+          300: '#C4D3C1',
         },
-        teal: {
-          400: '#2dd4bf',
-          500: '#14b8a6',
+        charcoal: {
+          900: '#202420',
+          700: '#3A403A',
+          600: '#505850',
+          500: '#687068',
+        },
+        gold: {
+          300: '#DFCFA9',
+          400: '#C9B27E',
+          500: '#B49A64',
+          600: '#947B47',
+          700: '#756034',
         },
       },
       fontFamily: {
-        sans: ['Inter', 'Space Grotesk', 'system-ui', 'sans-serif'],
+        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
         serif: ['Cormorant Garamond', 'Georgia', 'serif'],
-        display: ['Space Grotesk', 'Inter', 'system-ui', 'sans-serif'],
-      },
-      animation: {
-        'fade-up': 'fadeUp 0.6s ease both',
-        'pulse-slow': 'pulse 3s cubic-bezier(0.4,0,0.6,1) infinite',
-        'float': 'float 4s ease-in-out infinite',
-        'spin-slow': 'spin 3s linear infinite',
-      },
-      keyframes: {
-        fadeUp: {
-          '0%': { opacity: '0', transform: 'translateY(24px)' },
-          '100%': { opacity: '1', transform: 'translateY(0)' },
-        },
-        float: {
-          '0%, 100%': { transform: 'translateY(0px)' },
-          '50%': { transform: 'translateY(-12px)' },
-        },
-      },
-      backdropBlur: {
-        xs: '2px',
       },
       boxShadow: {
-        'glow-emerald': '0 0 20px rgba(16,185,129,0.35)',
-        'glow-teal': '0 0 20px rgba(20,184,166,0.3)',
+        editorial: '0 2px 14px rgba(24, 60, 50, 0.06)',
+        'editorial-hover': '0 8px 24px rgba(24, 60, 50, 0.1)',
       },
     },
   },

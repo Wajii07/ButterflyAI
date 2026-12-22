@@ -1,122 +1,164 @@
+"""ButterflyAI FastAPI backend with two-stage detection, classification, and Grad-CAM."""
 
-from pathlib import Path
-from io import BytesIO
-import json
+from contextlib import asynccontextmanager
+import logging
 
-import numpy as np
-import tensorflow as tf
-from PIL import Image, UnidentifiedImageError
-from fastapi import FastAPI, UploadFile, File, HTTPException
+from fastapi import FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 
-# Project paths
-BASE_DIR = Path(__file__).resolve().parent.parent
-MODEL_DIR = BASE_DIR / "models"
+try:
+    from .config import CORS_ORIGINS, MAX_FILE_SIZE_BYTES
+    from .metrics_service import get_models_catalog, load_metrics_payload
+    from .model_service import ModelService
+    from .preprocessing import ImageValidationError, validate_and_decode_image
+except ImportError:
+    from config import CORS_ORIGINS, MAX_FILE_SIZE_BYTES
+    from metrics_service import get_models_catalog, load_metrics_payload
+    from model_service import ModelService
+    from preprocessing import ImageValidationError, validate_and_decode_image
 
-# Load trained ANN
-model = tf.keras.models.load_model(
-    MODEL_DIR / "single_layer.keras"
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
 )
+logger = logging.getLogger(__name__)
 
-# Load species names
-with open(MODEL_DIR / "class_names.json", "r") as f:
-    class_names = json.load(f)
 
-# Image dimensions used during training
-IMG_SIZE = (64, 64)
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Load models, configurations, and saved metrics once at startup."""
+    logger.info("Starting ButterflyAI backend and loading models...")
+    model_service = ModelService.load()
+    metrics_payload = load_metrics_payload()
+    app.state.model_service = model_service
+    app.state.metrics_payload = metrics_payload
+    logger.info(
+        "Models loaded successfully (%d species classes).",
+        len(model_service.config.class_names),
+    )
+    yield
+    logger.info("Shutting down ButterflyAI backend.")
 
-# Initialize API
+
 app = FastAPI(
     title="ButterflyAI",
-    description="Butterfly Species Detection using ANN",
-    version="1.0"
+    description=(
+        "Two-stage Butterfly and Moth Detection (Binary CNN) and Species "
+        "Classification (EfficientNetB0) with Grad-CAM Explainability"
+    ),
+    version="2.0",
+    lifespan=lifespan,
 )
 
-# Allow our React frontend to communicate with FastAPI
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "http://127.0.0.1:5173"
-    ],
+    allow_origins=CORS_ORIGINS,
     allow_methods=["GET", "POST"],
-    allow_headers=["*"]
+    allow_headers=["*"],
 )
 
-# Home endpoint
+
+def _get_model_service(request: Request) -> ModelService:
+    service = getattr(request.app.state, "model_service", None)
+    if service is None:
+        raise HTTPException(
+            status_code=503,
+            detail="Models are not loaded yet. Please retry shortly.",
+        )
+    return service
+
+
 @app.get("/")
-def home():
+def home(request: Request):
+    """Basic service status and supported species count."""
+    service = _get_model_service(request)
     return {
         "message": "ButterflyAI Backend is Running",
         "status": "success",
-        "total_species": len(class_names)
+        "version": "2.0",
+        "pipeline": "two-stage (Binary CNN -> EfficientNetB0 + Grad-CAM)",
+        "total_species": len(service.config.class_names),
     }
 
 
-# Return all supported species
-@app.get("/species")
-def get_species():
+@app.get("/health")
+def health(request: Request):
+    """Detailed health check for model readiness, thresholds, and runtime."""
+    service = _get_model_service(request)
     return {
-        "species": class_names,
-        "total": len(class_names)
+        "status": "healthy",
+        "models_loaded": True,
+        "loaded_at": service.loaded_at,
+        "device": "CPU",
+        "total_species": len(service.config.class_names),
+        "binary_model": {
+            "name": service.config.binary_model_path.name,
+            "input_shape": list(service.config.binary_input_size) + [3],
+            "threshold": service.config.binary_threshold,
+        },
+        "species_model": {
+            "name": service.config.species_model_path.name,
+            "input_shape": list(service.config.species_input_size) + [3],
+            "threshold": service.config.species_threshold,
+            "gradcam_layer": service.explainer.target_layer_name,
+        },
     }
 
 
-# Predict species from uploaded image
-@app.post("/predict")
-async def predict(file: UploadFile = File(...)):
+@app.get("/species")
+def get_species(request: Request):
+    """Return all 100 supported butterfly and moth classes."""
+    service = _get_model_service(request)
+    return {
+        "species": service.config.class_names,
+        "total": len(service.config.class_names),
+    }
 
-    if file.content_type not in [
-        "image/jpeg", "image/png", "image/webp"
-    ]:
+
+@app.get("/models")
+def get_models(request: Request):
+    """Return architecture metadata for all trained ButterflyAI models."""
+    service = _get_model_service(request)
+    return get_models_catalog(service.config)
+
+
+@app.get("/metrics")
+def get_metrics(request: Request):
+    """Return saved validation and test metrics from results_final."""
+    metrics = getattr(request.app.state, "metrics_payload", None)
+    if metrics is None:
+        raise HTTPException(
+            status_code=503,
+            detail="Evaluation metrics are not available.",
+        )
+    return metrics
+
+
+@app.post("/predict")
+async def predict(request: Request, file: UploadFile = File(...)):
+    """Run two-stage butterfly detection, species classification, and Grad-CAM."""
+    service = _get_model_service(request)
+
+    try:
+        content = await file.read(MAX_FILE_SIZE_BYTES + 1)
+        image = validate_and_decode_image(
+            content=content,
+            content_type=file.content_type,
+        )
+    except ImageValidationError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail)
+    except Exception:
+        logger.exception("Unexpected error reading uploaded file.")
         raise HTTPException(
             status_code=400,
-            detail="Please upload a JPG, PNG or WebP image."
-        )
-
-    content = await file.read(5 * 1024 * 1024 + 1)
-
-    if len(content) > 5 * 1024 * 1024:
-        raise HTTPException(
-            status_code=413,
-            detail="Maximum image size is 5 MB."
+            detail="Unable to read the uploaded file.",
         )
 
     try:
-        image = Image.open(BytesIO(content)).convert("RGB")
-        image = image.resize(IMG_SIZE)
-    except (UnidentifiedImageError, OSError, ValueError):
+        return service.predict(image)
+    except Exception:
+        logger.exception("Prediction pipeline failed.")
         raise HTTPException(
-            status_code=400,
-            detail="Invalid image."
+            status_code=500,
+            detail="An internal error occurred during prediction.",
         )
-
-    # Convert image to numerical array
-    image_array = np.array(image, dtype=np.float32)
-
-    # Add batch dimension
-    image_array = np.expand_dims(image_array, axis=0)
-
-    # Predict (model already contains normalization)
-    predictions = model.predict(
-        image_array, verbose=0
-    )[0]
-
-    # Get top 3 predicted species
-    top_indices = np.argsort(predictions)[-3:][::-1]
-
-    top_predictions = [
-        {
-            "species": class_names[int(i)],
-            "confidence": round(
-                float(predictions[i]) * 100, 2
-            )
-        }
-        for i in top_indices
-    ]
-
-    return {
-        "predicted_species": top_predictions[0]["species"],
-        "confidence": top_predictions[0]["confidence"],
-        "top_predictions": top_predictions
-    }
