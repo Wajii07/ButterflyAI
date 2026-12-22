@@ -1,112 +1,118 @@
 /**
- * ButterflyAI – Actual experimental results
- * Parsed from results/model_comparison.csv and results/dataset_summary.csv
- *
- * model_comparison.csv:
- *   Model, Accuracy, Precision, Recall, F1 Score
- *   Single-Layer ANN, 0.7067, 0.7717, 0.7067, 0.7172
- *   Multi-Layer ANN,  0.5867, 0.6625, 0.5867, 0.5699
- *
- * dataset_summary.csv: 15 species, 5 val + 5 test images each, ~140-187 train each
+ * ButterflyAI — Actual saved evaluation results from results_final/
+ * Used as a typed reference and offline fallback when the FastAPI backend is not running.
+ * Live data is fetched from GET /metrics and GET /models.
  */
 
-export const DATASET_STATS = {
-  originalClasses: 100,
-  originalTrainImages: 12594,
-  selectedClasses: 15,
-  trainImages: 2260,
-  valImages: 75,
-  testImages: 75,
-  imagesPerClass: { val: 5, test: 5 },
-  imgWidth: 64,
-  imgHeight: 64,
-  imgChannels: 3,
+export const PROJECT_HEADLINE_STATS = {
+  supportedClasses: 100,
+  efficientNetValAccuracy: 94.6,
+  acceptedSpeciesTestAccuracy: 97.06,
+  nonButterflyRejectionRate: 97.2,
+  strictSystemTestSuccess: 91.5,
 }
 
-/** Per-class training image counts from dataset_summary.csv */
-export const CLASS_DISTRIBUTION = [
-  { species: 'ARCIGERA FLOWER MOTH',    train: 140 },
-  { species: 'ATALA',                   train: 143 },
-  { species: 'BANDED ORANGE HELICONIAN',train: 139 },
-  { species: 'BROOKES BIRDWING',        train: 165 },
-  { species: 'BROWN ARGUS',             train: 169 },
-  { species: 'BROWN SIPROETA',          train: 140 },
-  { species: 'CHALK HILL BLUE',         train: 149 },
-  { species: 'CRECENT',                 train: 138 },
-  { species: 'GREEN HAIRSTREAK',        train: 176 },
-  { species: 'HERCULES MOTH',           train: 137 },
-  { species: 'HUMMING BIRD HAWK MOTH',  train: 143 },
-  { species: 'MOURNING CLOAK',          train: 187 },
-  { species: 'SCARCE SWALLOW',          train: 139 },
-  { species: 'SLEEPY ORANGE',           train: 152 },
-  { species: 'WHITE LINED SPHINX MOTH', train: 143 },
-]
-
-/**
- * Model comparison — from model_comparison.csv (test set metrics)
- * and training experiments (val accuracy/loss).
- *
- * Values rounded to 4 decimal places as in the CSV.
- * val_accuracy and val_loss are from our training experiment logs.
- */
-export const MODEL_RESULTS = [
+export const MODEL_COMPARISON_VALIDATION = [
   {
-    id: 'single',
-    name: 'Single-Layer ANN',
-    shortName: 'Single-Layer',
+    id: 'original_single_layer_ann',
+    model: 'Original Single-Layer ANN',
+    family: 'ANN',
+    valAccuracy: 1.0,
+    valLoss: 4.6054,
+    inputShape: '128×128×3',
+    notes: 'Single Dense(100, Softmax) output layer without hidden representations; cannot capture spatial wing structure.',
+  },
+  {
+    id: 'improved_single_layer_ann',
+    model: 'Improved Single-Layer ANN',
+    family: 'ANN',
+    valAccuracy: 44.0,
+    valLoss: 2.6209,
+    inputShape: '128×128×3',
+    notes: 'Updated single-layer baseline with improved preprocessing and regularization (12.6M parameters).',
+  },
+  {
+    id: 'multilayer_ann',
+    model: 'Multi-Layer ANN',
+    family: 'MLP',
+    valAccuracy: 33.2,
+    valLoss: 2.7426,
+    inputShape: '128×128×3',
+    notes: 'Feedforward MLP with dense hidden layers and dropout (12.6M parameters); flattened pixels still lose 2D locality.',
+  },
+  {
+    id: 'original_cnn',
+    model: 'Original CNN',
+    family: 'CNN',
+    valAccuracy: 66.4,
+    valLoss: 1.1649,
+    inputShape: '128×128×3',
+    notes: 'Custom convolutional network trained from scratch; captures local edges, spots, and venation patterns.',
+  },
+  {
+    id: 'improved_cnn',
+    model: 'Improved CNN',
+    family: 'CNN',
+    valAccuracy: 74.6,
+    valLoss: 1.0162,
+    inputShape: '128×128×3',
+    notes: 'Deeper custom CNN with batch normalization, pooling, and dropout (481,828 parameters).',
+  },
+  {
+    id: 'efficientnet_b0',
+    model: 'EfficientNetB0',
+    family: 'EfficientNetB0',
+    valAccuracy: 94.6,
+    valLoss: 0.2487,
+    inputShape: '128×128×3 → 224×224×3',
     deployed: true,
-    // Architecture
-    layers: [
-      { label: 'Input',     detail: '64×64×3 (RGB)' },
-      { label: 'Rescaling', detail: '÷ 255' },
-      { label: 'Flatten',   detail: '12,288 units' },
-      { label: 'Dense',     detail: '15 units · Softmax' },
-    ],
-    // Training experiment (validation set)
-    val_accuracy: 0.7067,
-    val_loss: 0.9095,
-    // Test set metrics from model_comparison.csv
-    test_accuracy:  0.7067,
-    test_precision: 0.7717,
-    test_recall:    0.7067,
-    test_f1:        0.7172,
-    colour: '#34d399',
-    colourDim: 'rgba(52,211,153,0.15)',
-  },
-  {
-    id: 'multi',
-    name: 'Multi-Layer ANN',
-    shortName: 'Multi-Layer',
-    deployed: false,
-    // Architecture
-    layers: [
-      { label: 'Input',     detail: '64×64×3 (RGB)' },
-      { label: 'Rescaling', detail: '÷ 255' },
-      { label: 'Flatten',   detail: '12,288 units' },
-      { label: 'Dense',     detail: '256 units · ReLU' },
-      { label: 'Dropout',   detail: '0.3' },
-      { label: 'Dense',     detail: '128 units · ReLU' },
-      { label: 'Dropout',   detail: '0.3' },
-      { label: 'Dense',     detail: '15 units · Softmax' },
-    ],
-    // Training experiment (validation set)
-    val_accuracy: 0.4800,
-    val_loss: 1.3922,
-    // Test set metrics from model_comparison.csv
-    test_accuracy:  0.5867,
-    test_precision: 0.6625,
-    test_recall:    0.5867,
-    test_f1:        0.5699,
-    colour: '#2dd4bf',
-    colourDim: 'rgba(45,212,191,0.12)',
+    notes: 'ImageNet-pretrained EfficientNetB0 fine-tuned for 100-class Lepidoptera classification (4.41M parameters).',
   },
 ]
 
-export const TRAINING_CONFIG = {
-  optimizer: 'Adam',
-  loss: 'Sparse Categorical Crossentropy',
-  batchSize: 32,
-  maxEpochs: 20,
-  earlyStopping: true,
-  framework: 'TensorFlow / Keras',
+export const FINAL_SYSTEM_TEST_RESULTS = {
+  binary_threshold: 0.8,
+  species_threshold: 0.75,
+  supported_classes: 100,
+  positive_test_images: 500,
+  negative_test_images: 500,
+  outcomes: {
+    'Correct Species': 429,
+    'Incorrect Species': 13,
+    'Uncertain Species': 34,
+    'Rejected Butterflies': 24,
+    'Rejected Other': 486,
+    'Other Passed Detector': 14,
+  },
+  metrics: {
+    'Species identification success (%)': 85.8,
+    'Accepted species accuracy (%)': 97.06,
+    'Species identification coverage (%)': 88.4,
+    'Non-butterfly rejection rate (%)': 97.2,
+    'Binary false positive rate (%)': 2.8,
+    'Strict overall system success (%)': 91.5,
+  },
+}
+
+export const SPECIES_TEST_RESULTS = {
+  model: 'EfficientNetB0',
+  test_accuracy: 94.4,
+  macro_f1: 94.2,
+  threshold: 0.75,
+  coverage: 93.0,
+  accepted_accuracy: 97.2,
+}
+
+export const RESULTS_FINAL_CHARTS = {
+  efficientNetCurves: '/results-final/EfficientNetB0_Transfer_Learning_curves.png',
+  improvedCnnCurves: '/results-final/Improved_CNN_curves.png',
+  originalCnnCurves: '/results-final/Butterfly_CNN_curves.png',
+  multiLayerCurves: '/results-final/Multi_Layer_ANN_curves.png',
+  singleLayerV2Curves: '/results-final/Single_Layer_ANN_V2_curves.png',
+  singleLayerCurves: '/results-final/Single_Layer_ANN_curves.png',
+  binaryCnnCurves: '/results-final/Binary_CNN_curves.png',
+  binaryConfusionMatrix: '/results-final/optimized_binary_confusion_matrix.png',
+  finalSystemEvaluation: '/results-final/final_system_evaluation.png',
+  gradcamComparison: '/results-final/gradcam/gradcam_comparison.png',
+  gradcamOverlay: '/results-final/gradcam/gradcam_overlay.png',
 }

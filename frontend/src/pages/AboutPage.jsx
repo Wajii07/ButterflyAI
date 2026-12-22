@@ -1,143 +1,192 @@
-import { GraduationCap, Cpu, Database, Code2, Layers, Zap } from 'lucide-react'
+import ArchitectureDiagram from '../components/ArchitectureDiagram'
+
+const MODEL_EVOLUTION = [
+  {
+    title: 'Single-Layer ANN',
+    detail:
+      'Flattens 128×128×3 RGB pixels directly into a 100-unit Softmax Dense layer. Served as a baseline (1.0% initial / 44.0% improved validation accuracy), demonstrating that linear pixel mappings cannot capture spatial wing geometry.',
+  },
+  {
+    title: 'Multi-Layer ANN (MLP)',
+    detail:
+      'Adds dense hidden layers with normalization and dropout (12.63M parameters, 33.2% validation accuracy). While deeper, flattening RGB inputs still discards 2D spatial locality.',
+  },
+  {
+    title: 'Convolutional Neural Networks (CNN)',
+    detail:
+      'Introduces 2D convolutional filters, batch normalization, and pooling to learn edges, spots, and venation directly from images—lifting validation accuracy to 66.4% (Original CNN) and 74.6% (Improved CNN).',
+  },
+  {
+    title: 'EfficientNetB0 Transfer Learning',
+    detail:
+      'Builds on ImageNet-pretrained EfficientNetB0 (internal 224×224 resizing, 4.41M parameters) with a custom classification head, achieving 94.6% validation accuracy and 94.4% test accuracy across 100 classes.',
+  },
+  {
+    title: 'Binary CNN Detector',
+    detail:
+      'A lightweight 110,785-parameter convolutional gatekeeper trained to distinguish butterflies/moths from non-butterfly images, rejecting 97.2% of negative test images at the 0.80 threshold.',
+  },
+]
+
+const TECHNOLOGIES = [
+  'TensorFlow & Keras (CPU Inference)',
+  'EfficientNetB0 Transfer Learning',
+  'Grad-CAM (top_conv Spatial Attribution)',
+  'FastAPI & Uvicorn',
+  'Pillow & NumPy',
+  'React 19, Vite & Tailwind CSS',
+]
 
 export default function AboutPage() {
   return (
-    <div className="min-h-screen pt-28 pb-24 px-6">
-      <div className="max-w-3xl mx-auto">
-        {/* Header */}
-        <div className="text-center mb-14 fade-up">
-          <p className="text-emerald-400/60 text-xs font-display tracking-[0.2em] uppercase mb-3">
-            University Research Project
-          </p>
-          <h1 className="font-serif text-5xl sm:text-6xl gradient-text mb-4">About ButterflyAI</h1>
-          <p className="text-emerald-300/65 text-base max-w-2xl mx-auto leading-relaxed">
-            A transparent look at how this project was built — from raw data to live predictions.
+    <div className="max-w-5xl mx-auto px-6 py-12 lg:py-16 fade-in space-y-14">
+      {/* Header */}
+      <header className="max-w-3xl">
+        <p className="eyebrow mb-2">Research Methodology &amp; Documentation</p>
+        <h1 className="font-serif text-4xl sm:text-5xl font-semibold text-forest-900 mb-4">
+          About ButterflyAI
+        </h1>
+        <p className="text-charcoal-600 text-base sm:text-lg leading-relaxed">
+          ButterflyAI is a university neural networks research project upgraded
+          from a 15-class midterm ANN prototype to a production-structured,
+          two-stage Lepidoptera identification system covering 100 butterfly and
+          moth species with Grad-CAM visual explainability.
+        </p>
+      </header>
+
+      {/* Objectives */}
+      <section className="museum-card p-7">
+        <p className="eyebrow mb-2">Project Objectives</p>
+        <h2 className="font-serif text-3xl font-semibold text-forest-900 mb-4">
+          From Closed-Set Classification to Reliable Field-Guide Inference
+        </h2>
+        <ul className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm text-charcoal-700 list-disc pl-5">
+          <li>Scale species coverage from 15 midterm classes to all 100 butterfly and moth classes.</li>
+          <li>Prevent non-butterfly images from receiving forced species predictions via a Stage 1 Binary CNN.</li>
+          <li>Calibrate acceptance thresholds (0.80 binary, 0.75 species) to flag uncertain predictions honestly.</li>
+          <li>Provide real-time Grad-CAM attention overlays on accepted predictions for scientific transparency.</li>
+          <li>Compare feedforward ANNs, custom CNNs, and EfficientNetB0 transfer learning rigorously.</li>
+        </ul>
+      </section>
+
+      {/* Datasets */}
+      <section className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="museum-card p-6">
+          <p className="eyebrow mb-1">Primary Dataset</p>
+          <h2 className="font-serif text-2xl font-semibold text-forest-900 mb-2">
+            Butterfly &amp; Moth 100-Species Dataset
+          </h2>
+          <p className="text-sm text-charcoal-600 leading-relaxed">
+            Covers 100 distinct butterfly and moth classes with preserved
+            training, validation, and held-out test splits (500 positive test
+            images—5 per class—used in the final system evaluation).
           </p>
         </div>
 
-        {/* Sections */}
-        <div className="flex flex-col gap-8">
-          {SECTIONS.map((s, i) => (
-            <section
-              key={s.heading}
-              className={`glass-card p-7 fade-up fade-up-delay-${Math.min(i + 1, 4)}`}
-              aria-labelledby={`about-${i}`}
-            >
-              <div className="flex items-center gap-3 mb-4">
-                <div
-                  className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0"
-                  style={{ background: 'rgba(16,185,129,0.12)', border: '1px solid rgba(52,211,153,0.2)' }}
-                >
-                  <s.Icon size={18} className="text-emerald-400" />
-                </div>
-                <h2 id={`about-${i}`} className="font-display font-semibold text-emerald-300 text-lg">
-                  {s.heading}
-                </h2>
-              </div>
-              <div className="text-emerald-300/65 text-sm leading-relaxed space-y-3">
-                {s.paragraphs.map((p, j) => <p key={j}>{p}</p>)}
-              </div>
-              {s.items && (
-                <ul className="mt-4 flex flex-col gap-2">
-                  {s.items.map((item) => (
-                    <li key={item} className="flex items-center gap-2.5 text-sm text-emerald-300/60">
-                      <div className="w-1.5 h-1.5 rounded-full bg-emerald-400 flex-shrink-0" />
-                      {item}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
+        <div className="museum-card p-6">
+          <p className="eyebrow mb-1">Negative Class Dataset</p>
+          <h2 className="font-serif text-2xl font-semibold text-forest-900 mb-2">
+            CIFAR-100 Negative Image Dataset
+          </h2>
+          <p className="text-sm text-charcoal-600 leading-relaxed">
+            Non-butterfly natural and everyday images sourced from CIFAR-100 were
+            used to train and evaluate the Binary CNN detector (500 negative test
+            images), teaching Stage 1 to reject unrelated subjects.
+          </p>
+        </div>
+      </section>
+
+      {/* Two-Stage Architecture Diagram */}
+      <section>
+        <ArchitectureDiagram />
+      </section>
+
+      {/* Model Evolution */}
+      <section>
+        <p className="eyebrow mb-2">Neural Network Architectures</p>
+        <h2 className="font-serif text-3xl font-semibold text-forest-900 mb-6">
+          Model Progression &amp; Threshold Optimization
+        </h2>
+        <div className="space-y-4">
+          {MODEL_EVOLUTION.map((item) => (
+            <div key={item.title} className="museum-card p-6">
+              <h3 className="font-serif text-2xl font-semibold text-forest-900 mb-1.5">
+                {item.title}
+              </h3>
+              <p className="text-sm text-charcoal-600 leading-relaxed">{item.detail}</p>
+            </div>
           ))}
         </div>
 
-        {/* Technology stack */}
-        <section className="mt-8 glass-card p-7 fade-up fade-up-delay-4" aria-labelledby="tech-stack-heading">
-          <h2 id="tech-stack-heading" className="font-display font-semibold text-emerald-300 text-lg mb-5 flex items-center gap-3">
-            <div
-              className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0"
-              style={{ background: 'rgba(16,185,129,0.12)', border: '1px solid rgba(52,211,153,0.2)' }}
-            >
-              <Code2 size={18} className="text-emerald-400" />
-            </div>
-            Technology Stack
-          </h2>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-            {TECH_STACK.map(({ name, role, color }) => (
-              <div
-                key={name}
-                className="rounded-xl p-3 text-center"
-                style={{ background: 'rgba(10,61,30,0.5)', border: '1px solid rgba(52,211,153,0.12)' }}
-              >
-                <p className="font-display font-semibold text-sm" style={{ color }}>{name}</p>
-                <p className="text-emerald-300/45 text-xs mt-0.5">{role}</p>
-              </div>
-            ))}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
+          <div className="museum-card p-6 bg-sage-50/60">
+            <h3 className="font-serif text-2xl font-semibold text-forest-900 mb-2">
+              Confidence Threshold Optimization
+            </h3>
+            <p className="text-sm text-charcoal-700 leading-relaxed">
+              Validation sweeps selected <strong>0.80</strong> for the Binary
+              CNN (minimizing false positives to 3.0% on validation) and{' '}
+              <strong>0.75</strong> for EfficientNetB0 (raising accepted
+              validation accuracy from 94.6% to 97.62% while retaining 92.6%
+              coverage).
+            </p>
           </div>
-        </section>
-      </div>
+
+          <div className="museum-card p-6 bg-sage-50/60">
+            <h3 className="font-serif text-2xl font-semibold text-forest-900 mb-2">
+              Explainable AI with Grad-CAM
+            </h3>
+            <p className="text-sm text-charcoal-700 leading-relaxed">
+              Grad-CAM computes gradients from the winning class logit back to
+              EfficientNetB0&apos;s <code className="font-mono text-xs">top_conv</code>{' '}
+              layer, verifying whether predictions rely on wing markings rather
+              than background artifacts.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* Technologies, Limitations & Future */}
+      <section className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="museum-card p-6">
+          <p className="eyebrow mb-2">Stack</p>
+          <h3 className="font-serif text-2xl font-semibold text-forest-900 mb-3">
+            Technologies Used
+          </h3>
+          <ul className="space-y-2 text-sm text-charcoal-700">
+            {TECHNOLOGIES.map((t) => (
+              <li key={t} className="flex items-start gap-2">
+                <span className="text-gold-700 font-bold">·</span>
+                <span>{t}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div className="museum-card p-6">
+          <p className="eyebrow mb-2">Constraints</p>
+          <h3 className="font-serif text-2xl font-semibold text-forest-900 mb-3">
+            Project Limitations
+          </h3>
+          <ul className="space-y-2 text-sm text-charcoal-700 list-disc pl-4">
+            <li>Closed to 100 trained Lepidoptera species; unseen species may be marked uncertain or misclassified.</li>
+            <li>Low-resolution or heavily occluded specimens may fall below the 0.80 or 0.75 thresholds.</li>
+            <li>Curated field-guide prose currently covers 15 species; 85 classes await verified biological notes.</li>
+          </ul>
+        </div>
+
+        <div className="museum-card p-6">
+          <p className="eyebrow mb-2">Roadmap</p>
+          <h3 className="font-serif text-2xl font-semibold text-forest-900 mb-3">
+            Future Enhancements
+          </h3>
+          <ul className="space-y-2 text-sm text-charcoal-700 list-disc pl-4">
+            <li>Expand verified taxonomic metadata across all 100 species entries.</li>
+            <li>Incorporate out-of-distribution calibration for closely related mimics (e.g., Monarch vs. Viceroy).</li>
+            <li>Support batch specimen auditing and exportable field-guide reports.</li>
+          </ul>
+        </div>
+      </section>
     </div>
   )
 }
-
-const SECTIONS = [
-  {
-    Icon: GraduationCap,
-    heading: 'Project Overview',
-    paragraphs: [
-      'ButterflyAI is a university coursework project exploring artificial neural networks (ANNs) for image classification. The goal was to implement, train, and compare feedforward ANN architectures from scratch using TensorFlow/Keras and evaluate their performance on a real butterfly species dataset.',
-      'The project covers the entire machine learning pipeline: data collection, preprocessing, model design, training, evaluation, and deployment through a web interface.',
-    ],
-  },
-  {
-    Icon: Database,
-    heading: 'Dataset & Preparation',
-    paragraphs: [
-      'The dataset was sourced from publicly available butterfly image collections and organised into 15 species classes. A stratified split was applied to produce training, validation, and test subsets.',
-    ],
-    items: [
-      '15 butterfly species classes',
-      '2,260 training images',
-      '75 validation images',
-      '75 test images',
-      'Images resized to 64 × 64 pixels',
-      'Pixel values normalised to [0, 1] via a Keras Rescaling layer',
-    ],
-  },
-  {
-    Icon: Layers,
-    heading: 'Single-Layer ANN',
-    paragraphs: [
-      'The first architecture is a single hidden-layer feedforward network. The input image is flattened from 64×64×3 to a 12,288-dimensional vector. A single dense hidden layer with ReLU activation is followed by a softmax output layer over 15 classes.',
-      'This model achieved 70.67% validation accuracy — the best of the two experimental architectures. Its simplicity helped it generalise better given the limited dataset size.',
-    ],
-  },
-  {
-    Icon: Cpu,
-    heading: 'Multilayer ANN',
-    paragraphs: [
-      'The second architecture stacks multiple dense hidden layers with ReLU activations and dropout regularisation. The increased depth was intended to capture more complex feature interactions.',
-      'Despite the added capacity, the multilayer ANN achieved only 48.00% validation accuracy, likely due to overfitting on the relatively small training set. This result highlights a common challenge in deep learning: more parameters do not always mean better generalisation.',
-    ],
-  },
-  {
-    Icon: Zap,
-    heading: 'FastAPI Backend',
-    paragraphs: [
-      'The trained Keras model is served via a FastAPI application. The /predict endpoint accepts a multipart image upload, preprocesses it identically to the training pipeline, runs inference, and returns the top 3 predicted species with confidence scores.',
-      'CORS is configured to allow requests from the Vite development server at localhost:5173.',
-    ],
-  },
-]
-
-const TECH_STACK = [
-  { name: 'TensorFlow',  role: 'ANN training',       color: '#f59e0b' },
-  { name: 'Keras',       role: 'Model API',           color: '#ef4444' },
-  { name: 'FastAPI',     role: 'REST backend',        color: '#34d399' },
-  { name: 'Pillow',      role: 'Image processing',    color: '#a78bfa' },
-  { name: 'NumPy',       role: 'Array maths',         color: '#60a5fa' },
-  { name: 'React 19',    role: 'UI framework',        color: '#38bdf8' },
-  { name: 'Vite',        role: 'Build tool',          color: '#fbbf24' },
-  { name: 'Tailwind CSS',role: 'Styling',             color: '#2dd4bf' },
-  { name: 'Lucide',      role: 'Icons',               color: '#6ee7b7' },
-]

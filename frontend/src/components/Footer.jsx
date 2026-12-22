@@ -1,36 +1,45 @@
 import { NavLink } from 'react-router-dom'
 import ButterflyMark from './ButterflyMark'
 
+const CURRENT_YEAR = new Date().getFullYear()
+
 export default function Footer() {
   return (
-    <footer className="content-layer border-t border-emerald-500/10 mt-24 py-12 px-6">
-      <div className="max-w-6xl mx-auto">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-8">
+    <footer className="bg-forest-950 text-ivory-100 border-t border-forest-800 mt-20">
+      <div className="max-w-6xl mx-auto px-6 py-14">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-10 pb-10 border-b border-ivory-100/10">
           <div>
             <div className="flex items-center gap-2.5 mb-3">
               <ButterflyMark size={22} />
-              <span className="font-display font-bold text-lg text-emerald-400">
-                Butterfly<span className="text-teal-400">AI</span>
+              <span className="font-serif text-2xl font-semibold text-ivory-100">
+                Butterfly<span className="text-gold-400 font-normal italic">AI</span>
               </span>
             </div>
-            <p className="text-emerald-300/45 text-xs leading-relaxed">
-              A university artificial neural network research project for butterfly and moth species classification.
-              Predictions are experimental and limited to 15 trained classes.
+            <p className="text-ivory-200/75 text-sm leading-relaxed max-w-sm">
+              A university deep learning research project combining a Binary CNN
+              detector, EfficientNetB0 species classifier, and Grad-CAM visual
+              explanations across 100 butterfly and moth classes.
             </p>
           </div>
+
           <div>
-            <p className="text-emerald-400/60 text-xs font-display tracking-widest uppercase mb-3">Navigate</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-gold-400 mb-4">
+              Field Guide Sections
+            </p>
             <nav aria-label="Footer navigation">
-              <ul className="flex flex-col gap-1.5">
+              <ul className="flex flex-col gap-2">
                 {[
                   { to: '/', label: 'Home' },
                   { to: '/identify', label: 'Identify a Species' },
-                  { to: '/species', label: 'Species Explorer' },
-                  { to: '/model-lab', label: 'AI Model Lab' },
-                  { to: '/about', label: 'About' },
+                  { to: '/species', label: 'Species Explorer (100 Classes)' },
+                  { to: '/model-lab', label: 'Model Lab & Metrics' },
+                  { to: '/about', label: 'About & Methodology' },
                 ].map(({ to, label }) => (
                   <li key={to}>
-                    <NavLink to={to} className="text-emerald-300/55 text-xs hover:text-emerald-300 transition-colors">
+                    <NavLink
+                      to={to}
+                      className="text-ivory-200/75 text-sm hover:text-ivory-50 transition-colors"
+                    >
                       {label}
                     </NavLink>
                   </li>
@@ -38,29 +47,27 @@ export default function Footer() {
               </ul>
             </nav>
           </div>
+
           <div>
-            <p className="text-emerald-400/60 text-xs font-display tracking-widest uppercase mb-3">Project Facts</p>
-            <ul className="flex flex-col gap-1.5">
-              {[
-                '15 trained species classes',
-                '2,260 training images',
-                'Single-layer ANN: 70.67% val. accuracy',
-                'Multi-layer ANN: 48.00% val. accuracy',
-                'Built with TensorFlow, FastAPI & React',
-              ].map((f) => (
-                <li key={f} className="text-emerald-300/45 text-xs flex items-start gap-2">
-                  <span className="text-emerald-500 mt-1">›</span>{f}
-                </li>
-              ))}
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-gold-400 mb-4">
+              Verified Benchmarks
+            </p>
+            <ul className="flex flex-col gap-2 text-sm text-ivory-200/75">
+              <li>100 supported butterfly &amp; moth classes</li>
+              <li>94.6% EfficientNetB0 validation accuracy</li>
+              <li>97.06% accepted species test accuracy</li>
+              <li>97.2% non-butterfly rejection rate (test)</li>
+              <li>91.5% strict overall system test success</li>
             </ul>
           </div>
         </div>
-        <div className="section-divider" />
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-4">
-          <p className="text-emerald-300/30 text-xs">
-            Educational purposes only · Results are experimental · Confidence scores do not guarantee correct identification
+
+        <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-ivory-200/55">
+          <p>
+            Educational &amp; research use only · Predictions are probabilistic and
+            assisted by Grad-CAM explainability.
           </p>
-          <p className="text-emerald-300/25 text-xs">{new Date().getFullYear()}</p>
+          <p>ButterflyAI · Finals Upgrade · {CURRENT_YEAR}</p>
         </div>
       </div>
     </footer>

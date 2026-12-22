@@ -13,10 +13,10 @@ export default function SpeciesPhoto({
   if (failed) {
     return (
       <div
-        className={`flex items-center justify-center bg-forest-900 text-emerald-400/40 text-xs ${classNameExtra}`}
+        className={`flex items-center justify-center bg-sage-100 text-charcoal-500 text-xs ${classNameExtra}`}
         aria-hidden="true"
       >
-        No local photo
+        Specimen photo unavailable
       </div>
     )
   }
